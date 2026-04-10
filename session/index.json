@@ -1,0 +1,16 @@
+{
+  "e1c6bf250f63": {
+    "id": "e1c6bf250f63",
+    "label": "initial",
+    "created_at": "2026-04-10T18:07:46",
+    "last_active": "2026-04-10T18:30:45",
+    "message_count": 0
+  },
+  "9dc92fcefb65": {
+    "id": "9dc92fcefb65",
+    "label": "testA",
+    "created_at": "2026-04-10T18:07:46",
+    "last_active": "2026-04-10T18:07:46",
+    "message_count": 1
+  }
+}
