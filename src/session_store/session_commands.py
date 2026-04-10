@@ -63,11 +63,12 @@ def _print_help() -> None:
     print_info("  /new [label]                创建并切换新会话")
     print_info("  /list                       列出会话（含当前标记、编号、消息数）")
     print_info("  /switch <index_or_prefix>   按编号或ID前缀切换会话")
+    print_info("  /delete <index_or_prefix>   删除会话（支持编号或ID前缀）")
     print_info("  /help                       查看本帮助")
     print_info("示例:")
     print_info("  /new 饮食优化")
     print_info("  /switch 2")
-    print_info("  /switch a1b2")
+    print_info("  /delete 2")
 
 
 def handle_session_command(
@@ -127,6 +128,30 @@ def handle_session_command(
         _, messages = store.switch_session(sid)
         print_info(f"已切换会话: {format_short_id(sid)}")
         return True, messages
+
+    if command == "/delete":
+        if not arg:
+            print_error("用法: /delete <index_or_prefix>")
+            return True, None
+        sessions = store.list_sessions()
+        try:
+            target_id = store.resolve_session(arg, sessions)
+            target_label = store.get_label(target_id)
+        except ValueError as exc:
+            print_error(str(exc))
+            return True, None
+        try:
+            deleted_id, new_current_id, new_messages = store.delete_session(target_id)
+        except ValueError as exc:
+            print_error(str(exc))
+            return True, None
+
+        print_info(f"已删除会话: {target_label} ({format_short_id(deleted_id)})")
+        if new_current_id is not None and new_messages is not None:
+            new_label = store.get_label(new_current_id)
+            print_info(f"当前会话切换为: {new_label} ({format_short_id(new_current_id)})")
+            return True, new_messages
+        return True, None
 
     print_error(f"未知命令: {command}，输入 /help 查看支持命令")
     return True, None

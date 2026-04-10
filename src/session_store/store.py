@@ -114,6 +114,30 @@ class SessionStore:
         self._touch(target, len(messages))
         return target, messages
 
+    def delete_session(self, selector: str) -> tuple[str, str | None, list[dict[str, Any]] | None]:
+        sessions = self.list_sessions()
+        if not sessions:
+            raise ValueError("暂无可删除会话")
+        target = self.resolve_session(selector, sessions)
+
+        path = self._session_path(target)
+        if path.exists():
+            path.unlink()
+        self._index.pop(target, None)
+
+        if not self._index:
+            self._save_index()
+            sid = self.create_session("initial")
+            return target, sid, []
+
+        if self.current_session_id == target:
+            self._save_index()
+            sid, messages = self.load_recent_or_create()
+            return target, sid, messages
+
+        self._save_index()
+        return target, None, None
+
     def load_recent_or_create(self) -> tuple[str, list[dict[str, Any]]]:
         sessions = self.list_sessions()
         if sessions:

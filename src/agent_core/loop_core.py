@@ -5,10 +5,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agent_core.session_commands import format_short_id, handle_session_command
 from cli.display import colored_prompt, print_assistant, print_error, print_info
 from config.api_key import ModelConfig
-from session_store.store import SessionStore
+from session_store import SessionStore, format_short_id, handle_session_command
 from tools import TOOLS, process_tool_call
 
 
@@ -21,7 +20,7 @@ def agent_loop(config: ModelConfig) -> None:
     print_info("=" * 60)
     print_info("  Personal Health Agent Assistant")
     print_info(f"  Model: {config.model_id}")
-    print_info(f"  Session: {format_short_id(current_session_id)}")
+    print_info(f"  Session: {store.get_label(current_session_id)}")
     print_info("  输入 'quit' 或 'exit' 退出. Ctrl+C 同样有效.")
     print_info("=" * 60)
     print()
