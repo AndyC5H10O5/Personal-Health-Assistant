@@ -23,6 +23,11 @@ class ModelConfig:
     memory_chat_completions_url: str
     memory_max_chars: int
     memory_min_chars: int
+    # 问诊 skills 沉淀专用；默认与主 Agent 相同，可通过 SKILLS_* 环境变量单独切换
+    skills_model_id: str
+    skills_api_key: str
+    skills_base_url: str
+    skills_chat_completions_url: str
 
 
 def load_model_config() -> ModelConfig:
@@ -45,6 +50,11 @@ def load_model_config() -> ModelConfig:
     memory_max_chars = int(os.getenv("MEMORY_MAX_CHARS", "12000"))
     memory_min_chars = int(os.getenv("MEMORY_MIN_CHARS", "400"))
 
+    skills_model_id = os.getenv("SKILLS_MODEL_ID") or model_id
+    skills_api_key = os.getenv("SKILLS_API_KEY") or api_key
+    skills_base_url = os.getenv("SKILLS_DEEPSEEK_BASE_URL") or base_url
+    skills_chat_completions_url = f"{skills_base_url.rstrip('/')}/chat/completions"
+
     return ModelConfig(
         model_id=model_id,
         api_key=api_key,
@@ -57,4 +67,8 @@ def load_model_config() -> ModelConfig:
         memory_chat_completions_url=memory_chat_completions_url,
         memory_max_chars=memory_max_chars,
         memory_min_chars=memory_min_chars,
+        skills_model_id=skills_model_id,
+        skills_api_key=skills_api_key,
+        skills_base_url=skills_base_url,
+        skills_chat_completions_url=skills_chat_completions_url,
     )

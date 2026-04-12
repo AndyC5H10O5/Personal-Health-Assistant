@@ -2,6 +2,6 @@ __pycache__/
 *.py[cod]
 .env
 .cursor/
-.documents/
-.session/
-.logs/
+documents/
+session/*
+logs/*

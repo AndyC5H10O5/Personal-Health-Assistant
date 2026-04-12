@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .load_consult_skill_tool import TOOL_HANDLERS as LOAD_CONSULT_SKILL_TOOL_HANDLERS
+from .load_consult_skill_tool import TOOLS as LOAD_CONSULT_SKILL_TOOLS
 from .read_file_tool import TOOL_HANDLERS as READ_FILE_TOOL_HANDLERS
 from .read_file_tool import TOOLS as READ_FILE_TOOLS
 from .submit_consult_content_tool import TOOL_HANDLERS as SUBMIT_CONSULT_TOOL_HANDLERS
@@ -9,9 +11,15 @@ from .submit_consult_content_tool import TOOLS as SUBMIT_CONSULT_TOOLS
 from .write_file_tool import TOOL_HANDLERS as WRITE_FILE_TOOL_HANDLERS
 from .write_file_tool import TOOLS as WRITE_FILE_TOOLS
 
-TOOLS: list[dict[str, Any]] = [*READ_FILE_TOOLS, *SUBMIT_CONSULT_TOOLS, *WRITE_FILE_TOOLS]
+TOOLS: list[dict[str, Any]] = [
+    *READ_FILE_TOOLS,
+    *LOAD_CONSULT_SKILL_TOOLS,
+    *SUBMIT_CONSULT_TOOLS,
+    *WRITE_FILE_TOOLS,
+]
 TOOL_HANDLERS: dict[str, Any] = {
     **READ_FILE_TOOL_HANDLERS,
+    **LOAD_CONSULT_SKILL_TOOL_HANDLERS,
     **WRITE_FILE_TOOL_HANDLERS,
     **SUBMIT_CONSULT_TOOL_HANDLERS,
 }

@@ -1,6 +1,11 @@
 # post_manager_layer
 
-本包负责：**在「问诊结构化提交」与「长期记忆落盘」之间做异步解耦**，并预留多下游扩展。主对话里的工具 `submit_consult_content` 只负责校验、写审计日志、`publish` 事件；记忆合并/压缩/写 `memory/personal_health.md` 在后台线程中执行。
+本包负责：**在「问诊结构化提交」与多个异步下游之间做解耦**。主对话里的工具 `submit_consult_content` 校验并写审计日志后 `publish` 同一 [`ConsultContentEvent`](./events.py)；各消费者在后台线程中并行执行。
+
+当前默认订阅两类消费者：
+
+1. **记忆沉淀**：合并/压缩并写入 `memory/personal_health.md`（`memory_*` API 配置）。
+2. **问诊 skill 进化**：根据本轮结构化问诊更新「下次建议问题」Markdown 与 `skills/index.json`（`skills_*` API 配置，与主 Agent 默认相同，可单独切换）。
 
 ---
 
@@ -13,56 +18,41 @@
 
 | 常见 MQ 概念 | 本包现状 |
 |-------------|---------|
-| 消息持久化在 Broker | 事件是内存中的 Python 对象；**审计**靠项目根目录 `logs/consult_content.jsonl`（非消费队列） |
+| 消息持久化在 Broker | 事件是内存中的 Python 对象；**审计**靠 `logs/consult_content.jsonl`（非消费队列） |
 | 多消费者抢一条消息 | 这里是**广播**：每个订阅者各收到一份相同事件 |
 | 进程崩溃不丢消息 | 当前实现**不保证**未跑完的后台任务；可按 jsonl 自行做重放 |
 
-若需跨进程或强持久化，可在此之上增加磁盘队列或外部 MQ，而不必改 `submit_consult_content` 的协议（仍以 `ConsultContentEvent` 为载荷）。
-
 ---
 
-## 端到端时序（主对话 → 记忆文件 → 再注入）
-
-下列流程与 [`agent_core/loop_core.py`](../agent_core/loop_core.py)、[`tools/submit_consult_content_tool.py`](../tools/submit_consult_content_tool.py) 一致。
+## 端到端时序（submit → 记忆 + skills 并行）
 
 ```mermaid
 sequenceDiagram
-  participant User as User
-  participant Loop as LoopCore
-  participant MainAPI as MainChatAPI
-  participant Tool as SubmitConsultTool
-  participant DiskLog as LogsJsonl
+  participant Tool as submit_consult_content
   participant Bus as EventBus
-  participant MemThread as MemoryConsumerThread
-  participant MemAPI as MemoryChatAPI
-  participant MdFile as personal_health_md
+  participant Mem as MemoryConsumer
+  participant Sk as SkillsConsumer
+  participant MemAPI as MemoryModel
+  participant SkAPI as SkillsModel
+  participant Disk as Disk
 
-  User->>Loop: 输入消息
-  Loop->>Loop: system 拼接 read_health_memory_block
-  Loop->>MainAPI: chat completions plus tools
-  MainAPI-->>Loop: tool_calls submit_consult_content
-  Loop->>Tool: process_tool_call
-  Tool->>DiskLog: append consult_content.jsonl
   Tool->>Bus: publish ConsultContentEvent
-  Bus-->>MemThread: start thread with event
-  Tool-->>Loop: 立即返回成功文案
-  Loop->>MainAPI: 下一轮含 tool 结果
-  Note over MemThread,MdFile: 与主对话并行
-  MemThread->>MdFile: read personal_health.md
-  MemThread->>MemAPI: merge 可选 compress
-  MemAPI-->>MemThread: Markdown
-  MemThread->>MdFile: write_health_memory
-  User->>Loop: 后续轮次
-  Loop->>Loop: system 已含更新后的记忆块
+  Bus-->>Mem: thread
+  Bus-->>Sk: thread
+  Mem->>MemAPI: merge personal_health
+  Mem->>Disk: memory/personal_health.md
+  Sk->>Disk: read skills index and skill md
+  Sk->>SkAPI: rewrite next questions
+  Sk->>Disk: skills/by_id and index.json
 ```
 
-**文字版要点：**
+**文字要点：**
 
-1. `agent_loop` 启动时调用 `setup_post_manager_layer(project_root, config)`，创建总线并 `subscribe` 记忆消费者。
-2. 每次请求前用 `read_health_memory_block(project_root)` 把 `memory/personal_health.md` 内容拼进 **system**（有内容时才追加标题与正文）。
-3. 模型调用 `submit_consult_content` → 工具写 **jsonl** → `publish(event)` → 工具**立刻返回**。
-4. 总线为每个订阅者起线程：记忆消费者读旧文件、调 **沉淀 API**（`ModelConfig` 的 `memory_*` 字段）、必要时压缩、再 `write_health_memory`。
-5. 用户下一轮对话时，注入的 system 已反映新文件（同进程内无需重启）。
+1. `agent_loop` 启动时 `setup_post_manager_layer` 会 `init_event_bus` 并 `subscribe` 记忆消费者与 **skills 消费者**（见 [`bootstrap.py`](./bootstrap.py)）。
+2. `submit_consult_content` → 写 `logs/consult_content.jsonl` → `publish(event)` → 立即返回。
+3. **Memory**：[`memory_consumer.py`](./memory_consumer.py) 使用 `memory_*` 配置写 `personal_health.md`。
+4. **Skills**：[`skills_consumer.py`](./skills_consumer.py) 使用 `skills_*` 配置更新 `skills/by_id/<slug>.md` 与 `skills/index.json`；slug 由 `symptom_course` 稳定派生（见 `skill_slug_from_course`）。
+5. 主对话侧 **system** 仍只注入长期记忆（[`io.read_health_memory_block`](./io.py)）；问诊 skill 由工具 [`load_consult_skill`](../tools/load_consult_skill_tool.py) 加载进对话。
 
 ---
 
@@ -70,22 +60,19 @@ sequenceDiagram
 
 | 文件 | 职责 |
 |------|------|
-| `bootstrap.py` | `setup_post_manager_layer`：初始化总线并注册默认消费者（当前为记忆沉淀） |
-| `bus.py` | `EventBus`：`subscribe` / `publish`（扇出 + 每 handler 一线程）；`init_event_bus` / `get_event_bus` |
-| `events.py` | `ConsultContentEvent`：结构化问诊快照（`symptom_course`、`turns`、`session_id` 等） |
-| `memory_consumer.py` | 订阅后实际调用模型合并/压缩并写 `personal_health.md`；`_memory_write_lock` 防止并发写冲突 |
-| `chat_client.py` | `post_chat_completion`：对 OpenAI 兼容 `chat/completions` 的 httpx 封装 |
-| `io.py` | `read_health_memory` / `write_health_memory` / `read_health_memory_block`（**不**走主 Agent 的 `write_file` 工具） |
-| `paths.py` | `memory/personal_health.md`、`logs/consult_content.jsonl`、`logs/memory_worker.log` 等路径 |
-| `context.py` | `ContextVar`：工具执行时写入当前 `session_id`，供 jsonl 记录 |
-
-对外常用入口见 [`__init__.py`](./__init__.py)。
+| `bootstrap.py` | 初始化总线并注册记忆 + skills 消费者 |
+| `bus.py` | `EventBus`：`subscribe` / `publish`（扇出 + 每 handler 一线程） |
+| `events.py` | `ConsultContentEvent` |
+| `memory_consumer.py` | 长期记忆合并/压缩；`_memory_write_lock` |
+| `skills_consumer.py` | 问诊 skill 更新；索引读写、`skill_slug_from_course`、`_skills_write_lock` |
+| `chat_client.py` | `post_chat_completion`（httpx） |
+| `io.py` | `read/write_health_memory`、`read_health_memory_block`；**以及** `read_skill_md` / `write_skill_md`（均不走主 Agent `write_file`） |
+| `paths.py` | memory / logs / **skills** 路径 |
+| `context.py` | 工具执行时的 `session_id`（`ContextVar`） |
 
 ---
 
-## 扩展：增加第二个消费者
-
-在已调用 `setup_post_manager_layer` 之后（保证 `get_event_bus()` 可用）：
+## 扩展：再增加消费者
 
 ```python
 from post_manager_layer.bus import get_event_bus
@@ -97,18 +84,18 @@ def my_handler(event: ConsultContentEvent) -> None:
 get_event_bus().subscribe(my_handler)
 ```
 
-同一事件会广播给**包括记忆消费者在内的**所有订阅者；各 handler 内请自行处理异常与耗时（当前 `bus` 仅 `traceback.print_exc()`，不重试）。
+---
+
+## 配置
+
+- **记忆**：`MEMORY_MODEL_ID`、`MEMORY_API_KEY`、`MEMORY_DEEPSEEK_BASE_URL`、`MEMORY_MAX_CHARS`、`MEMORY_MIN_CHARS`（见 [`config/api_key.py`](../config/api_key.py)）。
+- **Skills 沉淀**：`SKILLS_MODEL_ID`、`SKILLS_API_KEY`、`SKILLS_DEEPSEEK_BASE_URL`；未设置时与主对话 `MODEL_ID` / `DEEPSEEK_*` 一致。
 
 ---
 
-## 配置（与主 Agent 分离、默认相同）
+## 相关代码（包外）
 
-记忆沉淀使用 `ModelConfig` 中的 `memory_model_id`、`memory_api_key`、`memory_base_url`（及派生的 `memory_chat_completions_url`）。未设置环境变量时与主对话的 `MODEL_ID`、`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` 一致；可通过 `MEMORY_MODEL_ID`、`MEMORY_API_KEY`、`MEMORY_DEEPSEEK_BASE_URL` 单独切换。长度阈值：`MEMORY_MAX_CHARS`、`MEMORY_MIN_CHARS`（见 [`config/api_key.py`](../config/api_key.py)）。
-
----
-
-## 相关代码位置（包外）
-
-- 启动与 system 注入：[`agent_core/loop_core.py`](../agent_core/loop_core.py)
-- 工具定义与入队：[`tools/submit_consult_content_tool.py`](../tools/submit_consult_content_tool.py)
-- 主 Agent 系统提示中对流程的约定：[`config/system_prompt.py`](../config/system_prompt.py)
+- [`agent_core/loop_core.py`](../agent_core/loop_core.py)
+- [`tools/submit_consult_content_tool.py`](../tools/submit_consult_content_tool.py)
+- [`tools/load_consult_skill_tool.py`](../tools/load_consult_skill_tool.py)
+- [`config/system_prompt.py`](../config/system_prompt.py)
