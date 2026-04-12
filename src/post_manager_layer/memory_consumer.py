@@ -66,9 +66,9 @@ def _run_memory_consolidation_locked(project_root: Path, config: ModelConfig, ev
     existing = read_health_memory(project_root)
     try:
         merged = post_chat_completion(
-            url=config.chat_completions_url,
-            api_key=config.api_key,
-            model=config.model_id,
+            url=config.memory_chat_completions_url,
+            api_key=config.memory_api_key,
+            model=config.memory_model_id,
             messages=[
                 {"role": "system", "content": _MERGE_SYSTEM},
                 {"role": "user", "content": _merge_user_content(existing, event)},
@@ -86,9 +86,9 @@ def _run_memory_consolidation_locked(project_root: Path, config: ModelConfig, ev
                 f"【全文】\n{out}"
             )
             compressed = post_chat_completion(
-                url=config.chat_completions_url,
-                api_key=config.api_key,
-                model=config.model_id,
+                url=config.memory_chat_completions_url,
+                api_key=config.memory_api_key,
+                model=config.memory_model_id,
                 messages=[
                     {"role": "system", "content": _COMPRESS_SYSTEM},
                     {"role": "user", "content": compress_user},
