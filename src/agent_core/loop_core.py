@@ -16,7 +16,10 @@ from tools import TOOLS, process_tool_call
 def agent_loop(config: ModelConfig) -> None:
     """Main agent REPL loop."""
     project_root = Path(__file__).resolve().parents[2]
+
+    # 初始化记忆沉淀管理（异步队列）
     setup_post_manager_layer(project_root, config)
+    
     store = SessionStore(project_root / "session")
     current_session_id, messages = store.load_recent_or_create()
 
