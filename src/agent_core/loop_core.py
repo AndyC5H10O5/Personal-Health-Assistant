@@ -17,12 +17,13 @@ def agent_loop(config: ModelConfig) -> None:
     store = SessionStore(project_root / "session")
     current_session_id, messages = store.load_recent_or_create()
 
-    print_info("=" * 60)
+    print_info("=" * 80)
     print_info("  Personal Health Agent Assistant")
     print_info(f"  Model: {config.model_id}")
     print_info(f"  Session: {store.get_label(current_session_id)}")
-    print_info("  输入 'quit' 或 'exit' 退出. Ctrl+C 同样有效.")
-    print_info("=" * 60)
+    print_info("  会话管理指令: /list, /new [会话名], /switch [idx], /delete [idx]")
+    print_info("  输入 'quit' / 'exit' 退出. Ctrl+C 同样有效.")
+    print_info("=" * 80)
     print()
 
     while True:

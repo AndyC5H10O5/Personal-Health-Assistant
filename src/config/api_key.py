@@ -6,6 +6,8 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from config.system_prompt import HEALTH_AGENT_SYSTEM_PROMPT
+
 
 @dataclass(frozen=True)
 class ModelConfig:
@@ -25,7 +27,7 @@ def load_model_config() -> ModelConfig:
     api_key = os.getenv("DEEPSEEK_API_KEY", "")
     base_url = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
     chat_completions_url = f"{base_url.rstrip('/')}/chat/completions"
-    system_prompt = "You are a helpful AI assistant. Answer questions directly."
+    system_prompt = HEALTH_AGENT_SYSTEM_PROMPT
 
     return ModelConfig(
         model_id=model_id,

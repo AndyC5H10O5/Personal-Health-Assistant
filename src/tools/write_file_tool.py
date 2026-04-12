@@ -30,13 +30,16 @@ TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "write_file",
-            "description": "Write content into a file inside current project.",
+            "description": (
+                "Write UTF-8 text to a file under the project root. "
+                "For generated personal treatment plans, use path under documents/, e.g. documents/plan_2026-04-11.md"
+            ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "file_path": {
                         "type": "string",
-                        "description": "File path relative to project root.",
+                        "description": "Relative path from project root; treatment plans should be under documents/.",
                     },
                     "content": {
                         "type": "string",
