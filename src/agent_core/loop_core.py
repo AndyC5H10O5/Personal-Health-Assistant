@@ -7,6 +7,8 @@ from typing import Any
 
 from cli.display import colored_prompt, print_assistant, print_error, print_info
 from config.api_key import ModelConfig
+from post_manager_layer import read_health_memory_block, setup_post_manager_layer
+from post_manager_layer.context import set_consult_session_id
 from session_store import SessionStore, format_short_id, handle_session_command
 from tools import TOOLS, process_tool_call
 
@@ -14,6 +16,7 @@ from tools import TOOLS, process_tool_call
 def agent_loop(config: ModelConfig) -> None:
     """Main agent REPL loop."""
     project_root = Path(__file__).resolve().parents[2]
+    setup_post_manager_layer(project_root, config)
     store = SessionStore(project_root / "session")
     current_session_id, messages = store.load_recent_or_create()
 
@@ -51,7 +54,11 @@ def agent_loop(config: ModelConfig) -> None:
 
         while True:
             try:
-                payload_messages = [{"role": "system", "content": config.system_prompt}] + messages
+                memory_block = read_health_memory_block(project_root)
+                system_content = (
+                    f"{config.system_prompt}\n\n{memory_block}" if memory_block else config.system_prompt
+                )
+                payload_messages = [{"role": "system", "content": system_content}] + messages
                 response = httpx.post(
                     config.chat_completions_url,
                     headers={
@@ -105,7 +112,11 @@ def agent_loop(config: ModelConfig) -> None:
                     except json.JSONDecodeError as exc:
                         tool_result = f"Error: Invalid tool arguments JSON: {exc}"
                     else:
-                        tool_result = process_tool_call(tool_name, tool_input)
+                        set_consult_session_id(current_session_id)
+                        try:
+                            tool_result = process_tool_call(tool_name, tool_input)
+                        finally:
+                            set_consult_session_id(None)
 
                     messages.append(
                         {

@@ -16,6 +16,8 @@ class ModelConfig:
     base_url: str
     chat_completions_url: str
     system_prompt: str
+    memory_max_chars: int
+    memory_min_chars: int
 
 
 def load_model_config() -> ModelConfig:
@@ -29,10 +31,15 @@ def load_model_config() -> ModelConfig:
     chat_completions_url = f"{base_url.rstrip('/')}/chat/completions"
     system_prompt = HEALTH_AGENT_SYSTEM_PROMPT
 
+    memory_max_chars = int(os.getenv("MEMORY_MAX_CHARS", "12000"))
+    memory_min_chars = int(os.getenv("MEMORY_MIN_CHARS", "400"))
+
     return ModelConfig(
         model_id=model_id,
         api_key=api_key,
         base_url=base_url,
         chat_completions_url=chat_completions_url,
         system_prompt=system_prompt,
+        memory_max_chars=memory_max_chars,
+        memory_min_chars=memory_min_chars,
     )
