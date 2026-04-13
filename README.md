@@ -37,9 +37,9 @@ flowchart LR
 
 ## 主要关注
 
-### 长期记忆（`memory/personal_health.md`）
+### 长期记忆（`harness/memory/personal_health.md`）
 
-- 每次请求会在 **system** 末尾拼接 `memory/personal_health.md` 内容（若文件存在），使主对话与历史健康摘要保持一致。
+- 每次请求会在 **system** 末尾拼接 `harness/memory/personal_health.md` 内容（若文件存在），使主对话与历史健康摘要保持一致。
 - 更新由 **`memory_consumer`** 在后台完成：读取旧文件 + 本轮结构化问诊，经模型合并/去重，超长时再 **全篇压缩**（阈值见环境变量），最后通过专用 IO 写回（**不**走 `write_file` 工具）。
 
 ### 结构化入队与事件总线（`src/post_manager_layer/`）
@@ -48,10 +48,10 @@ flowchart LR
 - **扇出**：每个已注册消费者在 **独立 daemon 线程** 中收到同一事件；当前默认注册 **记忆消费者** 与 **skills 消费者**。
 - 实现为进程内广播，**不是** RabbitMQ/Kafka；进程退出时未跑完的后台任务不保证完成，jsonl 可用于人工审计或后续重放。
 
-### 问诊 Skills 进化（`skills/`）
+### 问诊 Skills 进化（`harness/skills/`）
 
 - **语义**：仅维护「**下次建议问哪些问题**」的正向列表（Markdown）；用户对某问在自然语言上等同于「无/跳过」时，由 **skills 专用模型** 推理后不再写入该问；旧 skill 中已有则删除（实验性、偏激进）。
-- **触发**：与记忆相同，在 **`submit_consult_content`** 之后由 **`skills_consumer`** 异步写 **`skills/by_id/<slug>.md`** 并维护 **`skills/index.json`**。
+- **触发**：与记忆相同，在 **`submit_consult_content`** 之后由 **`skills_consumer`** 异步写 **`harness/skills/by_id/<slug>.md`** 并维护 **`harness/skills/index.json`**。
 - **加载**：新问诊开始时由主模型调用 **`load_consult_skill(symptom_query)`**，按索引子串匹配 0/1/多条并返回内容或候选列表。
 
 ### 提示词统一管理（`src/config/system_prompt.py`）
@@ -65,8 +65,8 @@ flowchart LR
 ### RAG 检索增强（Ollama + Chroma）
 
 - 成稿前可调用 `search_knowledge`：从本地知识库召回相关片段，辅助主模型做更稳健的健康教育分析。
-- Embedding 使用本机 Ollama；向量索引使用 Chroma 嵌入式（持久化目录默认 `chroma_db/`）。
-- 知识源目录默认 `knowledge_base/`，首版支持 `md/txt/pdf/epub`。
+- Embedding 使用本机 Ollama；向量索引使用 Chroma 嵌入式（持久化目录默认 `harness/chroma_db/`）。
+- 知识源目录默认 `harness/knowledge_base/`，首版支持 `md/txt/pdf/epub`。
 
 ---
 
@@ -81,13 +81,13 @@ flowchart LR
 | `src/post_manager_layer/` | 事件总线、bootstrap、memory/skills 消费者、路径与专用 IO；详见包内 [`README.md`](src/post_manager_layer/README.md) |
 | `src/RAG/` | RAG 组件：文档读取、切块、Ollama embedding、Chroma 检索 |
 | `src/build_index.py` | RAG 索引构建入口脚本（与 `main.py` 同级） |
-| `src/session_store/` | 本地会话：`session/index.json` 与各会话 JSON |
+| `src/session_store/` | 本地会话：`harness/session/index.json` 与各会话 JSON |
 | `src/cli/display.py` | 终端颜色与输出 |
-| `memory/personal_health.md` | 长期健康记忆正文（可选，由消费者维护） |
-| `skills/index.json` + `skills/by_id/*.md` | 问诊 skill 索引与按症状主题落盘 |
+| `harness/memory/personal_health.md` | 长期健康记忆正文（可选，由消费者维护） |
+| `harness/skills/index.json` + `harness/skills/by_id/*.md` | 问诊 skill 索引与按症状主题落盘 |
 | `logs/` | `consult_content.jsonl`、`memory_worker.log`、`skills_worker.log` 等 |
-| `knowledge_base/` | 本地知识库源文件（`md/txt/pdf/epub`） |
-| `chroma_db/` | Chroma 向量索引持久化目录（建议忽略版本管理） |
+| `harness/knowledge_base/` | 本地知识库源文件（`md/txt/pdf/epub`） |
+| `harness/chroma_db/` | Chroma 向量索引持久化目录（建议忽略版本管理） |
 | `documents/` | 主模型生成的治疗方案等（默认被 `.gitignore` 忽略时需自行纳入版本策略） |
 
 ---
@@ -113,8 +113,8 @@ DEEPSEEK_API_KEY=你的密钥
 
 ```env
 RAG_ENABLED=1
-RAG_KB_DIR=knowledge_base
-RAG_CHROMA_DIR=chroma_db
+RAG_KB_DIR=harness/knowledge_base
+RAG_CHROMA_DIR=harness/chroma_db
 RAG_COLLECTION_NAME=health_knowledge
 RAG_OLLAMA_BASE_URL=http://127.0.0.1:11434
 RAG_EMBED_MODEL=bge-m3
@@ -135,14 +135,14 @@ python -B main.py
 ### 构建 RAG 索引（可选）
 
 1. 启动本地 Ollama 并准备 embedding 模型（示例：`ollama pull bge-m3`）。
-2. 将知识文件放入 `knowledge_base/`（支持 `md/txt/pdf/epub`）。
+2. 将知识文件放入 `harness/knowledge_base/`（支持 `md/txt/pdf/epub`）。
 3. 在 `src` 目录执行：
 
 ```bash
 python -B build_index.py
 ```
 
-成功后会在 `chroma_db/` 生成向量索引。
+成功后会在 `harness/chroma_db/` 生成向量索引。
 
 ---
 
@@ -151,7 +151,7 @@ python -B build_index.py
 | 工具 | 作用 |
 |------|------|
 | `read_file` | 读取项目根下相对路径文件（含安全路径校验） |
-| `load_consult_skill` | 按 `symptom_query` 检索并加载 `skills/` 中问诊建议问题 |
+| `load_consult_skill` | 按 `symptom_query` 检索并加载 `harness/skills/` 中问诊建议问题 |
 | `submit_consult_content` | 提交本轮结构化问诊快照，写 jsonl 并 **publish** 事件 |
 | `search_knowledge` | 检索本地知识库片段（snippet/source/chunk_id/score），用于成稿前专业分析 |
 | `write_file` | 写入项目内文件；方案类内容应放在 `documents/` 下 |
@@ -160,7 +160,7 @@ python -B build_index.py
 
 ## 会话命令（REPL）
 
-支持 `/list`、`/new [标签]`、`/switch <编号或前缀>`、`/delete <编号或前缀>`、`/help`。说明可参考仓库内会话相关文档（若存在）；会话数据在 `session/`。
+支持 `/list`、`/new [标签]`、`/switch <编号或前缀>`、`/delete <编号或前缀>`、`/help`。说明可参考仓库内会话相关文档（若存在）；会话数据在 `harness/session/`。
 
 ---
 
@@ -183,7 +183,7 @@ python -B build_index.py
 
 ## 隐私与合规提示
 
-- `memory/`、`skills/`、`logs/`、`session/` 可能含个人健康相关描述，请自行决定 **是否纳入 `.gitignore`** 与备份策略。
+- `harness/memory/`、`harness/skills/`、`logs/`、`harness/session/` 可能含个人健康相关描述，请自行决定 **是否纳入 `.gitignore`** 与备份策略。
 - 本助理输出仅为健康教育与自我管理参考，**不能替代执业医师诊疗**。
 
 ---

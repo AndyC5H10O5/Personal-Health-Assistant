@@ -133,7 +133,7 @@ def run_skills_consolidation(project_root: Path, config: ModelConfig, event: Con
 
 def _run_skills_consolidation_locked(project_root: Path, config: ModelConfig, event: ConsultContentEvent) -> None:
     slug = skill_slug_from_course(event.symptom_course)
-    rel_path = f"skills/by_id/{slug}.md"
+    rel_path = f"harness/skills/by_id/{slug}.md"
     existing = read_skill_md(project_root, slug)
     try:
         out = post_chat_completion(

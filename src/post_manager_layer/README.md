@@ -4,8 +4,8 @@
 
 当前默认订阅两类消费者：
 
-1. **记忆沉淀**：合并/压缩并写入 `memory/personal_health.md`（`memory_*` API 配置）。
-2. **问诊 skill 进化**：根据本轮结构化问诊更新「下次建议问题」Markdown 与 `skills/index.json`（`skills_*` API 配置，与主 Agent 默认相同，可单独切换）。
+1. **记忆沉淀**：合并/压缩并写入 `harness/memory/personal_health.md`（`memory_*` API 配置）。
+2. **问诊 skill 进化**：根据本轮结构化问诊更新「下次建议问题」Markdown 与 `harness/skills/index.json`（`skills_*` API 配置，与主 Agent 默认相同，可单独切换）。
 
 ---
 
@@ -40,10 +40,10 @@ sequenceDiagram
   Bus-->>Mem: thread
   Bus-->>Sk: thread
   Mem->>MemAPI: merge personal_health
-  Mem->>Disk: memory/personal_health.md
+  Mem->>Disk: harness/memory/personal_health.md
   Sk->>Disk: read skills index and skill md
   Sk->>SkAPI: rewrite next questions
-  Sk->>Disk: skills/by_id and index.json
+  Sk->>Disk: harness/skills/by_id and index.json
 ```
 
 **文字要点：**
@@ -51,7 +51,7 @@ sequenceDiagram
 1. `agent_loop` 启动时 `setup_post_manager_layer` 会 `init_event_bus` 并 `subscribe` 记忆消费者与 **skills 消费者**（见 [`bootstrap.py`](./bootstrap.py)）。
 2. `submit_consult_content` → 写 `logs/consult_content.jsonl` → `publish(event)` → 立即返回。
 3. **Memory**：[`memory_consumer.py`](./memory_consumer.py) 使用 `memory_*` 配置写 `personal_health.md`。
-4. **Skills**：[`skills_consumer.py`](./skills_consumer.py) 使用 `skills_*` 配置更新 `skills/by_id/<slug>.md` 与 `skills/index.json`；slug 由 `symptom_course` 稳定派生（见 `skill_slug_from_course`）。
+4. **Skills**：[`skills_consumer.py`](./skills_consumer.py) 使用 `skills_*` 配置更新 `harness/skills/by_id/<slug>.md` 与 `harness/skills/index.json`；slug 由 `symptom_course` 稳定派生（见 `skill_slug_from_course`）。
 5. 主对话侧 **system** 仍只注入长期记忆（[`io.read_health_memory_block`](./io.py)）；问诊 skill 由工具 [`load_consult_skill`](../tools/load_consult_skill_tool.py) 加载进对话。
 
 ---

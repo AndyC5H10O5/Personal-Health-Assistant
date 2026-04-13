@@ -7,6 +7,7 @@ from typing import Any
 
 from cli.display import colored_prompt, print_assistant, print_error, print_info
 from config.api_key import ModelConfig
+from config.storage_paths import harness_session_dir
 from post_manager_layer import read_health_memory_block, setup_post_manager_layer
 from post_manager_layer.context import set_consult_session_id
 from session_store import SessionStore, format_short_id, handle_session_command
@@ -20,7 +21,7 @@ def agent_loop(config: ModelConfig) -> None:
     # 初始化记忆沉淀管理（异步队列）
     setup_post_manager_layer(project_root, config)
     
-    store = SessionStore(project_root / "session")
+    store = SessionStore(harness_session_dir(project_root))
     current_session_id, messages = store.load_recent_or_create()
 
     print_info("=" * 80)

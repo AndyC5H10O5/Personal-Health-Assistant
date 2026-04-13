@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+
 from agent_core.loop_core import agent_loop
 from cli.display import print_error
 from config.api_key import load_model_config

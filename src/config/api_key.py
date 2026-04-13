@@ -69,8 +69,8 @@ def load_model_config() -> ModelConfig:
 
     # RAG 配置（Ollama Embedding + Chroma）
     rag_enabled = os.getenv("RAG_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
-    rag_kb_dir = os.getenv("RAG_KB_DIR", "knowledge_base")
-    rag_chroma_dir = os.getenv("RAG_CHROMA_DIR", "chroma_db")
+    rag_kb_dir = os.getenv("RAG_KB_DIR", "harness/knowledge_base")
+    rag_chroma_dir = os.getenv("RAG_CHROMA_DIR", "harness/chroma_db")
     rag_collection_name = os.getenv("RAG_COLLECTION_NAME", "health_knowledge")
     rag_ollama_base_url = os.getenv("RAG_OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     rag_embed_model = os.getenv("RAG_EMBED_MODEL", "bge-m3")

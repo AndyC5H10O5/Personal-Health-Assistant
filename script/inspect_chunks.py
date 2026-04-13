@@ -11,8 +11,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Inspect stored chunks in local Chroma DB.")
     parser.add_argument(
         "--db-path",
-        default="chroma_db",
-        help="Path to Chroma persistent directory (default: chroma_db).",
+        default="harness/chroma_db",
+        help="Path to Chroma persistent directory (default: harness/chroma_db).",
     )
     parser.add_argument(
         "--collection",

@@ -26,7 +26,7 @@ def read_health_memory_block(project_root: Path) -> str:
     if not text:
         return ""
     return (
-        "## 长期健康状况记忆（来自本地 memory/personal_health.md，供你保持一致性；"
+        "## 长期健康状况记忆（来自本地 harness/memory/personal_health.md，供你保持一致性；"
         "非诊断结论，以用户与执业医师为准）\n\n"
         f"{text}"
     )

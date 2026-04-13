@@ -2,8 +2,10 @@ __pycache__/
 *.py[cod]
 .env
 .cursor/
-session/*
 logs/*
-chroma_db/*
 documents/*
-knowledge_base/*
+harness/session/*
+harness/chroma_db/*
+harness/knowledge_base/*
+harness/skills/*
+harness/memory/*

@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 def health_memory_relative() -> str:
-    return "memory/personal_health.md"
+    return "harness/memory/personal_health.md"
 
 
 def consult_log_relative() -> str:
@@ -28,11 +28,11 @@ def memory_worker_log_path(project_root: Path) -> Path:
 
 
 def skills_index_relative() -> str:
-    return "skills/index.json"
+    return "harness/skills/index.json"
 
 
 def skills_by_id_relative() -> str:
-    return "skills/by_id"
+    return "harness/skills/by_id"
 
 
 def skills_worker_log_relative() -> str:
