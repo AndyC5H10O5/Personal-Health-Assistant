@@ -8,7 +8,7 @@
 
 1. **收集信息**：主模型按系统提示引导问诊；可结合本地 **问诊 skill**（`load_consult_skill`）减少重复提问。
 2. **结构化与异步下游**：信息足够即将成稿时，模型先调用 **`submit_consult_content`**，提交 `symptom_course` + 多轮 `question`/`answer` 快照；工具写审计日志并 **发布事件**，由后台消费者并行更新 **长期记忆** 与 **skills**（均调用独立配置的模型，不阻塞对话）。
-3. **输出方案**：在工具成功回执后，模型再调用 **`write_file`**，将完整方案写入 `documents/`。
+3. **输出方案**：在工具成功回执后，模型再调用 **`write_file`**，将完整方案写入 `treatment_plan/`。
 
 ```mermaid
 flowchart LR
@@ -88,7 +88,7 @@ flowchart LR
 | `logs/` | `consult_content.jsonl`、`memory_worker.log`、`skills_worker.log` 等 |
 | `harness/knowledge_base/` | 本地知识库源文件（`md/txt/pdf/epub`） |
 | `harness/chroma_db/` | Chroma 向量索引持久化目录（建议忽略版本管理） |
-| `documents/` | 主模型生成的治疗方案等（默认被 `.gitignore` 忽略时需自行纳入版本策略） |
+| `treatment_plan/` | 主模型生成的治疗方案等（默认被 `.gitignore` 忽略时需自行纳入版本策略） |
 
 ---
 
@@ -154,7 +154,7 @@ python -B build_index.py
 | `load_consult_skill` | 按 `symptom_query` 检索并加载 `harness/skills/` 中问诊建议问题 |
 | `submit_consult_content` | 提交本轮结构化问诊快照，写 jsonl 并 **publish** 事件 |
 | `search_knowledge` | 检索本地知识库片段（snippet/source/chunk_id/score），用于成稿前专业分析 |
-| `write_file` | 写入项目内文件；方案类内容应放在 `documents/` 下 |
+| `write_file` | 写入项目内文件；方案类内容应放在 `treatment_plan/` 下 |
 
 ---
 

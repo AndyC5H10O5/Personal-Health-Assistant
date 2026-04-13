@@ -3,7 +3,7 @@ __pycache__/
 .env
 .cursor/
 logs/*
-documents/*
+treatment_plan/*
 harness/session/*
 harness/chroma_db/*
 harness/knowledge_base/*

@@ -77,7 +77,7 @@ TOOLS: list[dict[str, Any]] = [
                 "提交本轮多轮问诊的去噪结构化快照。顶层仅含 symptom_course（本轮主题线一句）"
                 "与 turns（每轮助理 question + 用户 answer，按时间顺序）。"
                 "禁止在顶层堆砌主诉/分系统症状等医学分类字段；细节放在问答文本中。"
-                "调用成功后，再在后续步骤使用 write_file 写入 documents/ 下的方案。"
+                "调用成功后，再在后续步骤使用 write_file 写入 treatment_plan/ 下的方案。"
             ),
             "parameters": {
                 "type": "object",

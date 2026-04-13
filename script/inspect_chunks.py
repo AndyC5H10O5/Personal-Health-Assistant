@@ -35,7 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output-json",
         default="",
-        help="Optional output JSON file path, e.g. documents/chunks_preview.json",
+        help="Optional output JSON file path, e.g. treatment_plan/chunks_preview.json",
     )
     return parser.parse_args()
 
