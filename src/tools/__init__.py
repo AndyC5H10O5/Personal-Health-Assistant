@@ -10,11 +10,14 @@ from .submit_consult_content_tool import TOOL_HANDLERS as SUBMIT_CONSULT_TOOL_HA
 from .submit_consult_content_tool import TOOLS as SUBMIT_CONSULT_TOOLS
 from .write_file_tool import TOOL_HANDLERS as WRITE_FILE_TOOL_HANDLERS
 from .write_file_tool import TOOLS as WRITE_FILE_TOOLS
+from .search_knowledge_tool import TOOL_HANDLERS as SEARCH_KNOWLEDGE_TOOL_HANDLERS
+from .search_knowledge_tool import TOOLS as SEARCH_KNOWLEDGE_TOOLS
 
 TOOLS: list[dict[str, Any]] = [
     *READ_FILE_TOOLS,
     *LOAD_CONSULT_SKILL_TOOLS,
     *SUBMIT_CONSULT_TOOLS,
+    *SEARCH_KNOWLEDGE_TOOLS,
     *WRITE_FILE_TOOLS,
 ]
 TOOL_HANDLERS: dict[str, Any] = {
@@ -22,6 +25,7 @@ TOOL_HANDLERS: dict[str, Any] = {
     **LOAD_CONSULT_SKILL_TOOL_HANDLERS,
     **WRITE_FILE_TOOL_HANDLERS,
     **SUBMIT_CONSULT_TOOL_HANDLERS,
+    **SEARCH_KNOWLEDGE_TOOL_HANDLERS,
 }
 
 

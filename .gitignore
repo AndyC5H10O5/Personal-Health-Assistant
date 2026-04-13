@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 .env
 .cursor/
-documents/
 session/*
 logs/*
+chroma_db/
+knowledge_base/
+documents/

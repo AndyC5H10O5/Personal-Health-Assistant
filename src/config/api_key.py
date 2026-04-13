@@ -11,6 +11,7 @@ from config.system_prompt import HEALTH_AGENT_SYSTEM_PROMPT
 
 @dataclass(frozen=True)
 class ModelConfig:
+    # 主 Agent 专用
     model_id: str
     api_key: str
     base_url: str
@@ -28,6 +29,16 @@ class ModelConfig:
     skills_api_key: str
     skills_base_url: str
     skills_chat_completions_url: str
+    # RAG 检索增强（Ollama Embedding + Chroma）
+    rag_enabled: bool
+    rag_kb_dir: str
+    rag_chroma_dir: str
+    rag_collection_name: str
+    rag_ollama_base_url: str
+    rag_embed_model: str
+    rag_top_k: int
+    rag_chunk_size: int
+    rag_chunk_overlap: int
 
 
 def load_model_config() -> ModelConfig:
@@ -50,10 +61,22 @@ def load_model_config() -> ModelConfig:
     memory_max_chars = int(os.getenv("MEMORY_MAX_CHARS", "12000"))
     memory_min_chars = int(os.getenv("MEMORY_MIN_CHARS", "400"))
 
+    # 问诊 skills 进化专用；默认与主 Agent 相同，可通过 SKILLS_* 环境变量单独切换
     skills_model_id = os.getenv("SKILLS_MODEL_ID") or model_id
     skills_api_key = os.getenv("SKILLS_API_KEY") or api_key
     skills_base_url = os.getenv("SKILLS_DEEPSEEK_BASE_URL") or base_url
     skills_chat_completions_url = f"{skills_base_url.rstrip('/')}/chat/completions"
+
+    # RAG 配置（Ollama Embedding + Chroma）
+    rag_enabled = os.getenv("RAG_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+    rag_kb_dir = os.getenv("RAG_KB_DIR", "knowledge_base")
+    rag_chroma_dir = os.getenv("RAG_CHROMA_DIR", "chroma_db")
+    rag_collection_name = os.getenv("RAG_COLLECTION_NAME", "health_knowledge")
+    rag_ollama_base_url = os.getenv("RAG_OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+    rag_embed_model = os.getenv("RAG_EMBED_MODEL", "bge-m3")
+    rag_top_k = int(os.getenv("RAG_TOP_K", "4"))
+    rag_chunk_size = int(os.getenv("RAG_CHUNK_SIZE", "800"))
+    rag_chunk_overlap = int(os.getenv("RAG_CHUNK_OVERLAP", "120"))
 
     return ModelConfig(
         model_id=model_id,
@@ -71,4 +94,13 @@ def load_model_config() -> ModelConfig:
         skills_api_key=skills_api_key,
         skills_base_url=skills_base_url,
         skills_chat_completions_url=skills_chat_completions_url,
+        rag_enabled=rag_enabled,
+        rag_kb_dir=rag_kb_dir,
+        rag_chroma_dir=rag_chroma_dir,
+        rag_collection_name=rag_collection_name,
+        rag_ollama_base_url=rag_ollama_base_url,
+        rag_embed_model=rag_embed_model,
+        rag_top_k=rag_top_k,
+        rag_chunk_size=rag_chunk_size,
+        rag_chunk_overlap=rag_chunk_overlap,
     )
