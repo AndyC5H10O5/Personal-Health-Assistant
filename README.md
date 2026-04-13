@@ -66,7 +66,7 @@ flowchart LR
 
 - 成稿前可调用 `search_knowledge`：从本地知识库召回相关片段，辅助主模型做更稳健的健康教育分析。
 - Embedding 使用本机 Ollama；向量索引使用 Chroma 嵌入式（持久化目录默认 `chroma_db/`）。
-- 知识源目录默认 `knowledge_base/`，首版支持 `md/txt/pdf`。
+- 知识源目录默认 `knowledge_base/`，首版支持 `md/txt/pdf/epub`。
 
 ---
 
@@ -86,7 +86,7 @@ flowchart LR
 | `memory/personal_health.md` | 长期健康记忆正文（可选，由消费者维护） |
 | `skills/index.json` + `skills/by_id/*.md` | 问诊 skill 索引与按症状主题落盘 |
 | `logs/` | `consult_content.jsonl`、`memory_worker.log`、`skills_worker.log` 等 |
-| `knowledge_base/` | 本地知识库源文件（`md/txt/pdf`） |
+| `knowledge_base/` | 本地知识库源文件（`md/txt/pdf/epub`） |
 | `chroma_db/` | Chroma 向量索引持久化目录（建议忽略版本管理） |
 | `documents/` | 主模型生成的治疗方案等（默认被 `.gitignore` 忽略时需自行纳入版本策略） |
 
@@ -135,7 +135,7 @@ python -B main.py
 ### 构建 RAG 索引（可选）
 
 1. 启动本地 Ollama 并准备 embedding 模型（示例：`ollama pull bge-m3`）。
-2. 将知识文件放入 `knowledge_base/`（支持 `md/txt/pdf`）。
+2. 将知识文件放入 `knowledge_base/`（支持 `md/txt/pdf/epub`）。
 3. 在 `src` 目录执行：
 
 ```bash

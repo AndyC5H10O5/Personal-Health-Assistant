@@ -4,6 +4,6 @@ __pycache__/
 .cursor/
 session/*
 logs/*
-chroma_db/
-knowledge_base/
-documents/
+chroma_db/*
+documents/*
+knowledge_base/*
