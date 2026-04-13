@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from config.api_key import ModelConfig
+from config.system_prompt import SKILLS_CONSUMER_SYSTEM_PROMPT
 
 from .chat_client import post_chat_completion
 from .events import ConsultContentEvent
@@ -87,16 +88,6 @@ def _validate_skills_output(text: str) -> bool:
     return False
 
 
-_SKILLS_SYSTEM = """你是「问诊流程 skill」维护助手。输入包含【旧版 skill 全文】（可能为空）与【本轮结构化问诊 JSON】（含 symptom_course 与 turns 问答列表）。
-
-任务（实验性、偏激进）：
-1. 根据用户回答的**自然语言含义**判断：哪些问答表示「没有该项/无/跳过/不适用/否认」等——对应的那条**助理问题**不应再出现在「下次要问」的列表中；若旧 skill 里仍有该问题，视为应删除。
-2. 对已获得**实质信息**的维度，下次一般不必再问同一问法（可换为跟进问法则作为**新**问题列入）。
-3. 若用户在收尾补充环节提供了**新信息**，应体现为下次需要追问的新问题。
-4. **只输出「下次问诊建议问题」**：一篇 Markdown，必须包含二级标题 `## 下次问诊建议问题`，其下为**有序编号列表**（1. 2. …），每条是一句助理可单独发问的完整问句。不要写跳过规则、不要解释推理过程、不要输出 JSON。
-5. 若经判断已无任何必要追问，可输出标题下仅一行说明「暂无可选问题」类简短句。"""
-
-
 def _build_skills_user_payload(existing_md: str, event: ConsultContentEvent) -> str:
     payload = json.dumps(event.to_payload_dict(), ensure_ascii=False, indent=2)
     return (
@@ -150,7 +141,7 @@ def _run_skills_consolidation_locked(project_root: Path, config: ModelConfig, ev
             api_key=config.skills_api_key,
             model=config.skills_model_id,
             messages=[
-                {"role": "system", "content": _SKILLS_SYSTEM},
+                {"role": "system", "content": SKILLS_CONSUMER_SYSTEM_PROMPT},
                 {"role": "user", "content": _build_skills_user_payload(existing, event)},
             ],
         )

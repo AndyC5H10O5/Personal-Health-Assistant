@@ -63,8 +63,8 @@ sequenceDiagram
 | `bootstrap.py` | 初始化总线并注册记忆 + skills 消费者 |
 | `bus.py` | `EventBus`：`subscribe` / `publish`（扇出 + 每 handler 一线程） |
 | `events.py` | `ConsultContentEvent` |
-| `memory_consumer.py` | 长期记忆合并/压缩；`_memory_write_lock` |
-| `skills_consumer.py` | 问诊 skill 更新；索引读写、`skill_slug_from_course`、`_skills_write_lock` |
+| `memory_consumer.py` | 长期记忆合并/压缩；`_memory_write_lock`；接入模型的 system 见 [`config/system_prompt.py`](../config/system_prompt.py) 中 `MEMORY_CONSUMER_*` |
+| `skills_consumer.py` | 问诊 skill 更新；索引读写、`skill_slug_from_course`、`_skills_write_lock`；system 见同文件 `SKILLS_CONSUMER_SYSTEM_PROMPT` |
 | `chat_client.py` | `post_chat_completion`（httpx） |
 | `io.py` | `read/write_health_memory`、`read_health_memory_block`；**以及** `read_skill_md` / `write_skill_md`（均不走主 Agent `write_file`） |
 | `paths.py` | memory / logs / **skills** 路径 |

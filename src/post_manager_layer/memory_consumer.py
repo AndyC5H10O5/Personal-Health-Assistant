@@ -5,6 +5,10 @@ import threading
 from pathlib import Path
 
 from config.api_key import ModelConfig
+from config.system_prompt import (
+    MEMORY_CONSUMER_COMPRESS_SYSTEM_PROMPT,
+    MEMORY_CONSUMER_MERGE_SYSTEM_PROMPT,
+)
 
 _memory_write_lock = threading.Lock()
 
@@ -33,15 +37,6 @@ def _format_turns_for_prompt(turns: tuple[dict[str, str], ...]) -> str:
     return "\n".join(lines)
 
 
-_MERGE_SYSTEM = """你是「长期健康状况记忆」整理助手。将【已有记忆 Markdown】与【本轮结构化问诊（主题线 + 问答）】合并为**一篇**新的 Markdown 文档，用于用户本地保存（健康教育取向，非诊断）。
-
-要求：
-- 简体中文；结构清晰（可用小标题、列表）；保留时间敏感信息时可标注「最近更新」。
-- 合并去重：与旧记忆矛盾时以**本轮新信息为准**，并可在括号内简短说明。
-- 不要编造用户未提供的内容；不确定处标注「待确认」。
-- 文末保留简短免责：非医疗诊断，重要事项以执业医师为准。"""
-
-
 def _merge_user_content(existing_md: str, event: ConsultContentEvent) -> str:
     consult_json = json.dumps(event.to_payload_dict(), ensure_ascii=False, indent=2)
     return (
@@ -50,11 +45,6 @@ def _merge_user_content(existing_md: str, event: ConsultContentEvent) -> str:
         f"【本轮问答 turns】\n{_format_turns_for_prompt(event.turns)}\n\n"
         f"【结构化 JSON 副本（供对齐）】\n{consult_json}\n"
     )
-
-
-_COMPRESS_SYSTEM = """你是文本压缩助手。下面是一篇「个人健康状况」Markdown 全文。请在**不编造新事实**的前提下，将全文压缩到约目标长度内：删除重复、合并同类、去掉空话，保留对用户后续问诊最有用的要点与禁忌/目标。
-
-输出仍为 Markdown 一篇，简体中文。"""
 
 
 def run_memory_consolidation(project_root: Path, config: ModelConfig, event: ConsultContentEvent) -> None:
@@ -70,7 +60,7 @@ def _run_memory_consolidation_locked(project_root: Path, config: ModelConfig, ev
             api_key=config.memory_api_key,
             model=config.memory_model_id,
             messages=[
-                {"role": "system", "content": _MERGE_SYSTEM},
+                {"role": "system", "content": MEMORY_CONSUMER_MERGE_SYSTEM_PROMPT},
                 {"role": "user", "content": _merge_user_content(existing, event)},
             ],
         )
@@ -90,7 +80,7 @@ def _run_memory_consolidation_locked(project_root: Path, config: ModelConfig, ev
                 api_key=config.memory_api_key,
                 model=config.memory_model_id,
                 messages=[
-                    {"role": "system", "content": _COMPRESS_SYSTEM},
+                    {"role": "system", "content": MEMORY_CONSUMER_COMPRESS_SYSTEM_PROMPT},
                     {"role": "user", "content": compress_user},
                 ],
                 max_tokens=8192,
