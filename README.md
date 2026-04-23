@@ -10,29 +10,6 @@
 2. **结构化与异步下游**：信息足够即将成稿时，模型先调用 **`submit_consult_content`**，提交 `symptom_course` + 多轮 `question`/`answer` 快照；工具写审计日志并 **发布事件**，由后台消费者并行更新 **长期记忆** 与 **skills**（均调用独立配置的模型，不阻塞对话）。
 3. **输出方案**：在工具成功回执后，模型再调用 **`write_file`**，将完整方案写入 `treatment_plan/`。
 
-```mermaid
-flowchart LR
-  subgraph repl [主循环]
-    User[用户输入]
-    Agent[主模型 plus tools]
-    User --> Agent
-  end
-  subgraph tools [工具]
-    Load[load_consult_skill]
-    Submit[submit_consult_content]
-    Write[write_file]
-  end
-  subgraph async [post_manager_layer 扇出]
-    Mem[memory_consumer]
-    Sk[skills_consumer]
-  end
-  Agent --> Load
-  Agent --> Submit
-  Agent --> Write
-  Submit --> Mem
-  Submit --> Sk
-```
-
 ---
 
 ## 主要关注
@@ -50,7 +27,7 @@ flowchart LR
 
 ### 问诊 Skills 进化（`harness/skills/`）
 
-- **语义**：仅维护「**下次建议问哪些问题**」的正向列表（Markdown）；用户对某问在自然语言上等同于「无/跳过」时，由 **skills 专用模型** 推理后不再写入该问；旧 skill 中已有则删除（实验性、偏激进）。
+- **语义**：仅维护「**下次建议问哪些问题**」的正向列表（Markdown）；用户对某问在自然语言上等同于「无/跳过」时，由 **skills 专用模型** 推理后不再写入该问；旧 skill 中已有则删除。
 - **触发**：与记忆相同，在 **`submit_consult_content`** 之后由 **`skills_consumer`** 异步写 **`harness/skills/by_id/<slug>.md`** 并维护 **`harness/skills/index.json`**。
 - **加载**：新问诊开始时由主模型调用 **`load_consult_skill(symptom_query)`**，按索引子串匹配 0/1/多条并返回内容或候选列表。
 
