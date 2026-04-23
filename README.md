@@ -1,4 +1,4 @@
-# Personal Health Agent Assistant
+# Personal Health Assistant
 
 面向个人的**命令行健康助理**：通过多轮对话收集信息，在健康教育/自我管理取向（**非诊断、非处方**）下整理说明，并写入本地 Markdown。项目采用 OpenAI 兼容的 **Chat Completions + Tools** 接口（默认 **DeepSeek**），代码集中在 `src/`。
 
